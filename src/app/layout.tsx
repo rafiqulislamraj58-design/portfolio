@@ -13,6 +13,31 @@ import "./globals.css";
 import { SmoothScroll } from "@/components/SmoothScroll";
 
 // ============================================
+// SITE CONFIGURATION
+// ============================================
+
+const SITE_URL = "https://portfolio-woad-beta-31.vercel.app";
+const SITE_NAME = "Rafiqul Islam Raj";
+
+const SITE_DESCRIPTION =
+  "Rafiqul Islam Raj is a Full-Stack Developer from Bangladesh focused on backend engineering, modern web applications, and AI-powered experiences. Explore projects, technical skills, and development work.";
+
+const SITE_KEYWORDS = [
+  "Rafiqul Islam Raj",
+  "Rafiqul Islam",
+  "Full-Stack Developer",
+  "Web Developer Bangladesh",
+  "Backend Developer Bangladesh",
+  "Next.js Developer",
+  "React Developer",
+  "Node.js Developer",
+  "Express.js Developer",
+  "MongoDB Developer",
+  "Generative AI",
+  "Software Developer Portfolio",
+];
+
+// ============================================
 // FONT CONFIGURATION
 // ============================================
 
@@ -46,61 +71,63 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 // ============================================
-// SITE METADATA
+// SEO METADATA
 // ============================================
 
-const siteName = "Rafiqul Islam Raj";
-
-const siteDescription =
-  "Full-Stack Developer focused on backend engineering, modern web applications, and AI-powered experiences. Explore selected projects, technical skills, and development work.";
-
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+
   title: {
-    default: `${siteName} — Full-Stack Developer`,
-    template: `%s | ${siteName}`,
-  
+    default: `${SITE_NAME} — Full-Stack Developer`,
+    template: `%s | ${SITE_NAME}`,
   },
-  verification: {
-  google: "0d1nJatZoveTvoUKBpkT7s3wCDwlwAn11qPQqBudbTI",
-},
 
-  description: siteDescription,
+  description: SITE_DESCRIPTION,
 
-  applicationName: siteName,
-
-  keywords: [
-    "Rafiqul Islam Raj",
-    "Full-Stack Developer",
-    "Web Developer Bangladesh",
-    "Backend Developer",
-    "React Developer",
-    "Next.js Developer",
-    "Node.js Developer",
-    "MongoDB",
-    "Generative AI",
-    "Software Engineer Portfolio",
-  ],
+  applicationName: SITE_NAME,
 
   authors: [
     {
-      name: siteName,
+      name: SITE_NAME,
+      url: SITE_URL,
     },
   ],
 
-  creator: siteName,
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+
+  keywords: SITE_KEYWORDS,
+
+  alternates: {
+    canonical: "/",
+  },
+
+  verification: {
+    google: "0d1nJatZoveTvoUKBpkT7s3wCDwlwAn11qPQqBudbTI", // Keep your actual Google verification code here.
+  },
 
   openGraph: {
     type: "website",
     locale: "en_US",
-    siteName,
-    title: `${siteName} — Full-Stack Developer`,
-    description: siteDescription,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — Full-Stack Developer`,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: `${SITE_NAME} — Full-Stack Developer Portfolio`,
+      },
+    ],
   },
 
   twitter: {
     card: "summary_large_image",
-    title: `${siteName} — Full-Stack Developer`,
-    description: siteDescription,
+    title: `${SITE_NAME} — Full-Stack Developer`,
+    description: SITE_DESCRIPTION,
+    images: ["/og-image.png"],
   },
 
   robots: {
@@ -114,13 +141,13 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
+
+  category: "technology",
 };
 
 // ============================================
 // VIEWPORT CONFIGURATION
 // ============================================
-
-
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -159,9 +186,7 @@ export default function RootLayout({
           selection:text-white
         "
       >
-        <SmoothScroll>
-          {children}
-        </SmoothScroll>
+        <SmoothScroll>{children}</SmoothScroll>
       </body>
     </html>
   );
