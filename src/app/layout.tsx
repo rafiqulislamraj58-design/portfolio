@@ -58,7 +58,11 @@ export const metadata: Metadata = {
   title: {
     default: `${siteName} — Full-Stack Developer`,
     template: `%s | ${siteName}`,
+  
   },
+  verification: {
+  google: "0d1nJatZoveTvoUKBpkT7s3wCDwlwAn11qPQqBudbTI",
+},
 
   description: siteDescription,
 
@@ -115,6 +119,8 @@ export const metadata: Metadata = {
 // ============================================
 // VIEWPORT CONFIGURATION
 // ============================================
+
+
 
 export const viewport: Viewport = {
   width: "device-width",
