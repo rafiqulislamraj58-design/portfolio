@@ -1,26 +1,288 @@
+
 @import "tailwindcss";
 
+/* =========================================
+   01. DESIGN TOKENS
+========================================= */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  /* Background */
+  --bg-paper: #f4f1ea;
+  --bg-surface: #ece7dc;
+
+  /* Typography */
+  --ink: #111111;
+  --ink-muted: #525252;
+
+  /* Brand */
+  --accent: #ff4d00;
+
+  /* Borders */
+  --border-ink: rgba(17, 17, 17, 0.16);
+
+  /* Fonts */
+  --font-display: var(--font-anton);
+  --font-body: var(--font-sans);
+  --font-code: var(--font-mono);
+
+  /* Cursor */
+  --cursor-accent: var(--accent);
+  --cursor-size: 28px;
+
+  /* Animation */
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* =========================================
+   02. GLOBAL RESET
+========================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  min-height: 100%;
+  background: var(--bg-paper);
+  color: var(--ink);
+  scroll-behavior: auto;
+  scrollbar-gutter: stable;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
+
+  background: var(--bg-paper);
+  color: var(--ink);
+
+  font-family: var(--font-body), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  text-rendering: optimizeLegibility;
+}
+
+/* =========================================
+   03. TYPOGRAPHY
+========================================= */
+
+::selection {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+img,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+/* =========================================
+   04. EDITORIAL BACKGROUND
+========================================= */
+
+.bg-editorial-grid {
+  background-image: radial-gradient(
+    rgba(17, 17, 17, 0.12) 1px,
+    transparent 1px
+  );
+
+  background-size: 20px 20px;
+}
+
+.bg-editorial-grid-light {
+  background-image: radial-gradient(
+    rgba(17, 17, 17, 0.07) 1px,
+    transparent 1px
+  );
+
+  background-size: 24px 24px;
+}
+
+/* =========================================
+   05. CUSTOM SCROLLBAR
+========================================= */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-muted) var(--bg-paper);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-paper);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ink-muted);
+  border: 2px solid var(--bg-paper);
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* =========================================
+   06. CUSTOM CURSOR SUPPORT
+========================================= */
+
+@media (pointer: fine) {
+  a,
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+/* Cursor stays accessible for text selection */
+input,
+textarea,
+[contenteditable="true"] {
+  cursor: text;
+}
+
+/* =========================================
+   07. MARQUEE ANIMATION
+========================================= */
+
+@keyframes marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 24s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* =========================================
+   08. GSAP PERFORMANCE HELPERS
+========================================= */
+
+.gsap-reveal {
+  will-change: transform, opacity;
+}
+
+.gsap-image {
+  overflow: hidden;
+}
+
+.gsap-image img {
+  will-change: transform;
+}
+
+.work-card {
+  position: relative;
+  isolation: isolate;
+}
+
+/* =========================================
+   09. SMOOTH INTERACTION
+========================================= */
+
+.interactive-element {
+  transition:
+    color 0.3s var(--ease-editorial),
+    background-color 0.3s var(--ease-editorial),
+    border-color 0.3s var(--ease-editorial),
+    transform 0.4s var(--ease-editorial);
+}
+
+/* =========================================
+   10. REDUCED MOTION ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .animate-marquee {
+    animation: none !important;
+  }
+}
+
+/* =========================================
+   11. SMALL SCREEN OPTIMIZATION
+========================================= */
+
+@media (max-width: 767px) {
+  .bg-editorial-grid {
+    background-size: 18px 18px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 3px;
+  }
 }
