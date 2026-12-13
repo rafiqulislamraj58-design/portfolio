@@ -1,16 +1,13 @@
 
 "use client";
 
-import {
-  useLayoutEffect,
-  useRef,
-  type MouseEvent,
-} from "react";
-
+import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowUpRight } from "lucide-react";
 
 import type { ServiceItem } from "@/data/portfolio";
+import { spotlight, SPOTLIGHT_STYLE } from "@/lib/spotlight";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -18,9 +15,14 @@ interface ServicesSectionProps {
   services: ServiceItem[];
 }
 
-export function ServicesSection({
-  services,
-}: ServicesSectionProps) {
+const DIRECTIONS = [
+  { x: -45, y: 100, rotate: -4 },
+  { x: 35, y: 65, rotate: 3 },
+  { x: -25, y: 120, rotate: 2 },
+  { x: 50, y: 80, rotate: -3 },
+];
+
+export function ServicesSection({ services }: ServicesSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -28,224 +30,112 @@ export function ServicesSection({
 
     if (!section) return;
 
-    const removeListeners: (() => void)[] = [];
+    const mm = gsap.matchMedia();
+    const select = gsap.utils.selector(section);
 
-    const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia();
+    mm.add(
+      {
+        desktop:
+          "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
+        mobile:
+          "(max-width: 767px) and (prefers-reduced-motion: no-preference)",
+      },
+      (context) => {
+        const isMobile = Boolean(context.conditions?.mobile);
 
-      mm.add(
-        {
-          desktop: "(min-width: 768px)",
-          mobile: "(max-width: 767px)",
-          reduceMotion: "(prefers-reduced-motion: reduce)",
-        },
-        (context) => {
-          const conditions = context.conditions;
+        const eyebrow = select(".services-eyebrow");
+        const heading = select(".services-heading-line");
+        const description = select(".services-description");
 
-          if (conditions?.reduceMotion) return;
+        const grid = select(".services-grid")[0];
+        const footer = select(".services-footer")[0];
 
-          const isMobile = conditions?.mobile;
+        const cards = gsap.utils.toArray<HTMLElement>(
+          ".service-card",
+          section
+        );
 
-          const cards = gsap.utils.toArray<HTMLElement>(
-            ".service-card"
-          );
+        const once = (trigger: Element, start = "top 85%") => ({
+          trigger,
+          start,
+          once: true,
+        });
 
-          // ==========================================
-          // INITIAL STATES
-          // ==========================================
+        // SECTION INTRO ANIMATION
+        const intro = gsap.timeline({
+          scrollTrigger: once(section, "top 78%"),
+        });
 
-          gsap.set(
-            [
-              ".services-eyebrow",
-              ".services-description",
-              ".services-footer",
-            ],
-            {
-              willChange: "transform, opacity",
-            }
-          );
-
-          gsap.set(".services-heading-line", {
-            yPercent: 110,
+        intro
+          .from(eyebrow, {
+            x: -30,
             opacity: 0,
-          });
-
-          // Different starting positions for every card.
-          cards.forEach((card, index) => {
-            const directions = [
-              { x: -45, y: 100, rotate: -4 },
-              { x: 35, y: 65, rotate: 3 },
-              { x: -25, y: 120, rotate: 2 },
-              { x: 50, y: 80, rotate: -3 },
-            ];
-
-            const direction = directions[index % directions.length];
-
-            gsap.set(card, {
-              x: isMobile ? 0 : direction.x,
-              y: isMobile
-                ? 65 + (index % 2) * 25
-                : direction.y,
-              rotate: isMobile ? 0 : direction.rotate,
-              scale: 0.94,
+            duration: 0.8,
+            ease: "power3.out",
+          })
+          .from(
+            heading,
+            {
+              yPercent: 110,
               opacity: 0,
-              transformPerspective: 1000,
-              transformOrigin: "center center",
-              willChange: "transform, opacity",
-            });
-          });
-
-          gsap.set(".service-line", {
-            scaleX: 0,
-            transformOrigin: "left center",
-          });
-
-          gsap.set(".service-decoration", {
-            rotate: -90,
-            scale: 0.4,
-            opacity: 0,
-          });
-
-          // ==========================================
-          // SECTION INTRO
-          // ==========================================
-
-          const intro = gsap.timeline({
-            scrollTrigger: {
-              trigger: section,
-              start: "top 78%",
-              toggleActions: "play none none reverse",
-            },
-          });
-
-          intro.fromTo(
-            ".services-eyebrow",
-            {
-              x: -30,
-              opacity: 0,
-              filter: "blur(8px)",
-            },
-            {
-              x: 0,
-              opacity: 1,
-              filter: "blur(0px)",
-              duration: 0.8,
-              ease: "power3.out",
-            }
-          );
-
-          // ==========================================
-          // HEADING REVEAL
-          // ==========================================
-
-          intro.to(
-            ".services-heading-line",
-            {
-              yPercent: 0,
-              opacity: 1,
               duration: 1.1,
               stagger: 0.16,
               ease: "power4.out",
             },
             "-=0.4"
-          );
-
-          // ==========================================
-          // DESCRIPTION REVEAL
-          // ==========================================
-
-          intro.fromTo(
-            ".services-description",
+          )
+          .from(
+            description,
             {
               y: 35,
               opacity: 0,
-              filter: "blur(8px)",
-            },
-            {
-              y: 0,
-              opacity: 1,
-              filter: "blur(0px)",
               duration: 0.9,
               ease: "power3.out",
             },
             "-=0.65"
           );
 
-          // ==========================================
-          // ORGANIC CARD ENTRANCE
-          // ==========================================
+        // SERVICE CARDS
+        if (cards.length > 0 && grid) {
+          cards.forEach((card, index) => {
+            const direction = DIRECTIONS[index % DIRECTIONS.length];
 
-          if (cards.length) {
-            gsap.to(cards, {
-              x: 0,
-              y: 0,
-              rotate: 0,
-              scale: 1,
-              opacity: 1,
-
-              duration: isMobile ? 0.9 : 1.2,
-
-              stagger: {
-                each: isMobile ? 0.13 : 0.19,
-                from: "center",
-              },
-
-              ease: "power4.out",
-
-              scrollTrigger: {
-                trigger: ".services-grid",
-                start: "top 82%",
-                toggleActions: "play none none reverse",
-              },
-
-              onComplete: () => {
-                gsap.set(cards, {
-                  clearProps: "willChange",
-                });
-              },
+            gsap.set(card, {
+              x: isMobile ? 0 : direction.x,
+              y: isMobile ? 65 + (index % 2) * 25 : direction.y,
+              rotate: isMobile ? 0 : direction.rotate,
+              scale: 0.94,
+              opacity: 0,
             });
-          }
+          });
 
-          // ==========================================
-          // CARD BORDER ANIMATION
-          // ==========================================
+          gsap.to(cards, {
+            x: 0,
+            y: 0,
+            rotate: 0,
+            scale: 1,
+            opacity: 1,
+            duration: isMobile ? 0.9 : 1.2,
+            stagger: {
+              each: isMobile ? 0.13 : 0.19,
+              from: "start",
+            },
+            ease: "power4.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: once(grid, "top 82%"),
+          });
 
-          gsap.to(".service-line", {
-            scaleX: 1,
+          // TOP BORDER ANIMATION
+          gsap.from(select(".service-line"), {
+            scaleX: 0,
             duration: 0.9,
             stagger: 0.16,
             ease: "power3.inOut",
-
-            scrollTrigger: {
-              trigger: ".services-grid",
-              start: "top 80%",
-              toggleActions: "play none none reverse",
-            },
+            clearProps: "transform",
+            scrollTrigger: once(grid, "top 80%"),
           });
 
-          // ==========================================
-          // DECORATIVE CIRCLE
-          // ==========================================
-
-          gsap.to(".service-decoration", {
-            rotate: 0,
-            scale: 1,
-            opacity: 0.22,
-            duration: 1.3,
-            stagger: 0.15,
-            ease: "elastic.out(1, 0.65)",
-
-            scrollTrigger: {
-              trigger: ".services-grid",
-              start: "top 75%",
-              toggleActions: "play none none reverse",
-            },
-          });
-
-          // ==========================================
-          // DESKTOP PARALLAX
-          // ==========================================
-
+          // DESKTOP DECORATION PARALLAX
           if (!isMobile) {
             cards.forEach((card) => {
               const decoration = card.querySelector(
@@ -259,7 +149,6 @@ export function ServicesSection({
                 x: -12,
                 rotate: 18,
                 ease: "none",
-
                 scrollTrigger: {
                   trigger: card,
                   start: "top bottom",
@@ -269,224 +158,98 @@ export function ServicesSection({
               });
             });
           }
-
-          // ==========================================
-          // FOOTER REVEAL
-          // ==========================================
-
-          gsap.fromTo(
-            ".services-footer",
-            {
-              y: 25,
-              opacity: 0,
-            },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.8,
-              ease: "power3.out",
-
-              scrollTrigger: {
-                trigger: ".services-footer",
-                start: "top 95%",
-                toggleActions: "play none none reverse",
-              },
-            }
-          );
-
-          // ==========================================
-          // DESKTOP HOVER INTERACTIONS
-          // ==========================================
-
-          if (!isMobile) {
-            cards.forEach((card) => {
-              const decoration = card.querySelector(
-                ".service-decoration"
-              );
-
-              const line = card.querySelector(".service-line");
-              const title = card.querySelector("h3");
-              const arrow = card.querySelector(".service-arrow");
-
-              const hoverTimeline = gsap.timeline({
-                paused: true,
-              });
-
-              hoverTimeline
-                .to(
-                  card,
-                  {
-                    y: -8,
-                    scale: 1.015,
-                    duration: 0.35,
-                    ease: "power3.out",
-                  },
-                  0
-                )
-                .to(
-                  card,
-                  {
-                    boxShadow: "9px 9px 0px var(--ink)",
-                    borderColor: "var(--accent)",
-                    duration: 0.35,
-                    ease: "power2.out",
-                  },
-                  0
-                );
-
-              if (decoration) {
-                hoverTimeline.to(
-                  decoration,
-                  {
-                    scale: 1.25,
-                    rotate: 35,
-                    opacity: 0.4,
-                    duration: 0.5,
-                    ease: "power3.out",
-                  },
-                  0
-                );
-              }
-
-              if (title) {
-                hoverTimeline.to(
-                  title,
-                  {
-                    x: 5,
-                    duration: 0.35,
-                    ease: "power3.out",
-                  },
-                  0
-                );
-              }
-
-              if (arrow) {
-                hoverTimeline.to(
-                  arrow,
-                  {
-                    x: 6,
-                    y: -4,
-                    duration: 0.35,
-                    ease: "power3.out",
-                  },
-                  0
-                );
-              }
-
-              if (line) {
-                hoverTimeline.to(
-                  line,
-                  {
-                    height: 4,
-                    duration: 0.3,
-                  },
-                  0
-                );
-              }
-
-              const onEnter = () => {
-                hoverTimeline.play();
-              };
-
-              const onLeave = () => {
-                hoverTimeline.reverse();
-              };
-
-              card.addEventListener("mouseenter", onEnter);
-              card.addEventListener("mouseleave", onLeave);
-
-              removeListeners.push(() => {
-                card.removeEventListener("mouseenter", onEnter);
-                card.removeEventListener("mouseleave", onLeave);
-                hoverTimeline.kill();
-              });
-            });
-          }
         }
-      );
-    }, section);
+
+        // SECTION FOOTER ANIMATION
+        if (footer) {
+          gsap.from(footer, {
+            y: 25,
+            opacity: 0,
+            duration: 0.8,
+            ease: "power3.out",
+            scrollTrigger: once(footer, "top 95%"),
+          });
+        }
+      },
+      section
+    );
 
     return () => {
-      removeListeners.forEach((cleanup) => cleanup());
-      ctx.revert();
+      mm.revert();
     };
-  }, []);
-
-  // ==========================================
-  // MOUSE SPOTLIGHT
-  // ==========================================
-
-  const handleMouseMove = (
-    event: MouseEvent<HTMLElement>
-  ) => {
-    const card = event.currentTarget;
-    const rect = card.getBoundingClientRect();
-
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-
-    card.style.setProperty("--mouse-x", `${x}px`);
-    card.style.setProperty("--mouse-y", `${y}px`);
-  };
+  }, [services]);
 
   return (
     <section
       ref={sectionRef}
       id="services"
       aria-labelledby="services-heading"
-      className="relative overflow-hidden border-b border-[var(--border-ink)] bg-[var(--bg-surface)] py-20 sm:py-24 lg:py-28"
+      className="relative scroll-mt-16 overflow-hidden border-b border-white/10 bg-[#07060b] py-20 sm:py-24 lg:py-28"
     >
-      {/* BACKGROUND DECORATION */}
+      {/* BACKGROUND */}
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-0 h-full w-px bg-[var(--border-ink)] opacity-40"
+        className="pointer-events-none absolute inset-0 opacity-[0.05]"
+        style={{
+          backgroundImage:
+            "linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)",
+          backgroundSize: "56px 56px",
+          maskImage:
+            "radial-gradient(ellipse at center, black 30%, transparent 75%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse at center, black 30%, transparent 75%)",
+        }}
       />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 top-24 h-96 w-96 rounded-full bg-violet-600/20 blur-[130px]"
+      />
 
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-32 -left-20 h-80 w-80 rounded-full border border-dashed border-violet-500/40"
+      />
+
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         {/* SECTION HEADER */}
 
-        <div className="flex flex-col justify-between gap-6 border-b border-[var(--border-ink)] pb-8 md:flex-row md:items-end">
-
+        <div className="flex flex-col justify-between gap-8 border-b border-white/15 pb-10 md:flex-row md:items-end">
           <div className="max-w-3xl">
+            <div className="services-eyebrow mb-5 flex items-center gap-3">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-violet-500 shadow-[0_0_12px_rgba(139,92,246,0.9)]" />
 
-            <div className="services-eyebrow mb-4 flex items-center gap-3">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent)]" />
-
-              <p className="font-[family-name:var(--font-mono)] text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--accent)] sm:text-xs">
+              <p className="font-[family-name:var(--font-mono)] text-[10px] font-medium uppercase tracking-[0.2em] text-violet-400 sm:text-xs">
                 CHAPTER 05 // SERVICES
               </p>
             </div>
 
             <h2
               id="services-heading"
-              className="services-heading overflow-hidden font-[family-name:var(--font-anton)] text-5xl uppercase leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl"
+              className="overflow-hidden font-[family-name:var(--font-anton)] text-5xl uppercase leading-[0.95] tracking-tight text-white sm:text-7xl lg:text-8xl"
             >
               <span className="services-heading-line block">
                 HOW WE
               </span>
 
-              <span className="services-heading-line block text-[var(--accent)]">
+              <span className="services-heading-line block bg-gradient-to-r from-violet-400 via-violet-500 to-violet-300 bg-clip-text text-transparent">
                 CAN BUILD.
               </span>
             </h2>
-
           </div>
 
           <div className="services-description max-w-sm md:pb-2">
-
-            <p className="text-sm leading-7 text-[var(--ink-muted)] sm:text-base">
-              Focused engagements with clear scope, direct communication,
+            <p className="text-sm leading-7 text-white/60 sm:text-base">
+              Focused engagements with clear scope, direct communication
               and working deliverables. From full-stack development to
               AI-powered experiences.
             </p>
 
-            <div className="mt-5 flex items-center gap-3 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">
-              <span className="h-px w-8 bg-[var(--accent)]" />
+            <div className="mt-5 flex items-center gap-3 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-white/50">
+              <span className="h-px w-8 bg-violet-500" />
               SERVICES / CAPABILITIES
             </div>
-
           </div>
         </div>
 
@@ -494,94 +257,89 @@ export function ServicesSection({
 
         {services.length > 0 ? (
           <div className="services-grid mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {services.map((service, index) => {
+              const number = String(index + 1).padStart(2, "0");
 
-            {services.map((service, index) => (
-              <article
-                key={service.code}
-                onMouseMove={handleMouseMove}
-                className="service-card group relative isolate flex min-h-[300px] flex-col justify-between overflow-hidden border border-[var(--border-ink)] bg-[var(--bg-paper)] p-6 transition-colors duration-300 sm:min-h-[320px] sm:p-8"
-                style={
-                  {
-                    "--mouse-x": "50%",
-                    "--mouse-y": "50%",
-                  } as React.CSSProperties
-                }
-              >
+              return (
+                <article
+                  key={service.code}
+                  onPointerMove={spotlight}
+                  className="service-card group relative isolate flex min-h-[300px] flex-col justify-between overflow-hidden border border-white/15 bg-white/[0.03] p-6 backdrop-blur-sm transition-[transform,box-shadow,border-color] duration-500 hover:-translate-y-2 hover:border-violet-500/70 hover:shadow-[0_30px_80px_-30px_rgba(139,92,246,0.55)] sm:min-h-[320px] sm:p-8"
+                >
+                  {/* CURSOR SPOTLIGHT */}
 
-                {/* MOUSE SPOTLIGHT */}
+                  <div
+                    aria-hidden="true"
+                    style={SPOTLIGHT_STYLE}
+                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                  />
 
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 -z-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                  style={{
-                    background:
-                      "radial-gradient(280px circle at var(--mouse-x) var(--mouse-y), color-mix(in srgb, var(--accent) 13%, transparent), transparent 75%)",
-                  }}
-                />
+                  {/* ANIMATED TOP LINE */}
 
-                {/* TOP LINE */}
+                  <div
+                    aria-hidden="true"
+                    className="service-line pointer-events-none absolute left-0 top-0 h-[2px] w-full origin-left bg-gradient-to-r from-violet-500 via-violet-400 to-transparent"
+                  />
 
-                <div className="relative z-10 flex items-center justify-between">
+                  {/* DECORATIVE CIRCLE */}
 
-                  <span className="font-[family-name:var(--font-mono)] text-lg font-bold tracking-wider text-[var(--accent)]">
-                    {service.code}
+                  <div
+                    aria-hidden="true"
+                    className="service-decoration pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full border border-violet-500/30 transition-[border-color,opacity] duration-500 group-hover:border-violet-400"
+                  />
+
+                  {/* GHOST NUMBER */}
+
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-6 right-4 font-[family-name:var(--font-anton)] text-[8rem] leading-none text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.07)] transition-all duration-500 group-hover:[-webkit-text-stroke:1px_rgba(139,92,246,0.45)]"
+                  >
+                    {number}
                   </span>
 
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">
-                    SERVICE / {String(index + 1).padStart(2, "0")}
-                  </span>
+                  {/* TOP LINE */}
 
-                </div>
+                  <div className="relative z-10 flex items-center justify-between">
+                    <span className="border border-violet-500/50 bg-violet-500/10 px-2.5 py-1 font-[family-name:var(--font-mono)] text-sm font-bold tracking-wider text-violet-300">
+                      {service.code}
+                    </span>
 
-                {/* CARD CONTENT */}
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-white/40">
+                      SERVICE / {number}
+                    </span>
+                  </div>
 
-                <div className="relative z-10 mt-12 flex-1">
+                  {/* CONTENT */}
 
-                  <h3 className="max-w-md font-[family-name:var(--font-anton)] text-2xl uppercase leading-tight tracking-tight transition-colors duration-300 group-hover:text-[var(--accent)] sm:text-3xl">
-                    {service.title}
-                  </h3>
+                  <div className="relative z-10 mt-12 flex-1">
+                    <h3 className="max-w-md font-[family-name:var(--font-anton)] text-2xl uppercase leading-tight tracking-tight text-white transition-all duration-300 group-hover:translate-x-1 group-hover:text-violet-300 sm:text-3xl">
+                      {service.title}
+                    </h3>
 
-                  <p className="mt-4 max-w-lg text-sm leading-7 text-[var(--ink-muted)] sm:text-base">
-                    {service.description}
-                  </p>
+                    <p className="mt-4 max-w-lg text-sm leading-7 text-white/60 sm:text-base">
+                      {service.description}
+                    </p>
+                  </div>
 
-                </div>
+                  {/* FOOTER */}
 
-                {/* CARD FOOTER */}
+                  <div className="relative z-10 mt-8 flex items-center justify-between gap-4 border-t border-dashed border-white/15 pt-5">
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-white/50">
+                      {service.proof}
+                    </span>
 
-                <div className="relative z-10 mt-8 flex items-center justify-between border-t border-dashed border-[var(--border-ink)] pt-5">
-
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">
-                    {service.proof}
-                  </span>
-
-                  <span className="service-arrow font-[family-name:var(--font-mono)] text-lg text-[var(--accent)]">
-                    ↗
-                  </span>
-
-                </div>
-
-                {/* ANIMATED BORDER */}
-
-                <div
-                  aria-hidden="true"
-                  className="service-line pointer-events-none absolute left-0 top-0 h-[2px] w-full origin-left bg-[var(--accent)]"
-                />
-
-                {/* DECORATIVE CIRCLE */}
-
-                <div
-                  aria-hidden="true"
-                  className="service-decoration pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full border border-[var(--accent)]"
-                />
-
-              </article>
-            ))}
-
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="h-5 w-5 shrink-0 text-violet-400 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1"
+                    />
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
-          <div className="mt-12 border border-dashed border-[var(--border-ink)] px-6 py-16 text-center">
-            <p className="font-[family-name:var(--font-mono)] text-xs uppercase tracking-widest text-[var(--ink-muted)]">
+          <div className="mt-12 border border-dashed border-white/20 px-6 py-16 text-center">
+            <p className="font-[family-name:var(--font-mono)] text-xs uppercase tracking-widest text-white/50">
               No services available yet.
             </p>
           </div>
@@ -589,18 +347,15 @@ export function ServicesSection({
 
         {/* SECTION FOOTER */}
 
-        <div className="services-footer mt-12 flex flex-col justify-between gap-3 border-t border-[var(--border-ink)] pt-5 sm:flex-row sm:items-center">
-
-          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">
+        <div className="services-footer mt-12 flex flex-col justify-between gap-3 border-t border-white/15 pt-5 sm:flex-row sm:items-center">
+          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-white/50">
             DESIGN / DEVELOP / DELIVER
           </p>
 
-          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-[var(--accent)]">
+          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-violet-400">
             {String(services.length).padStart(2, "0")} SERVICES AVAILABLE
           </p>
-
         </div>
-
       </div>
     </section>
   );

@@ -1,360 +1,175 @@
-
 "use client";
 
-import { useRef, useLayoutEffect, type CSSProperties } from "react";
+import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import type { ProofItem } from "@/data/portfolio";
+import { spotlight, SPOTLIGHT_STYLE } from "@/lib/spotlight";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface ProofSectionProps {
   items: ProofItem[];
 }
 
-gsap.registerPlugin(ScrollTrigger);
+const DIRECTIONS = [
+  { x: -45, y: 85, rotate: -3 },
+  { x: 35, y: 55, rotate: 2 },
+  { x: 0, y: 110, rotate: -1 },
+  { x: 45, y: 75, rotate: 3 },
+  { x: -30, y: 100, rotate: -2 },
+  { x: 25, y: 65, rotate: 2 },
+];
 
 export function ProofSection({ items }: ProofSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
-
     if (!section) return;
 
-    const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia();
+    const mm = gsap.matchMedia();
 
-      mm.add(
-        {
-          desktop: "(min-width: 768px)",
-          mobile: "(max-width: 767px)",
-          reduceMotion: "(prefers-reduced-motion: reduce)",
-        },
-        (context) => {
-          const conditions = context.conditions;
+    mm.add(
+      {
+        desktop: "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
+        mobile: "(max-width: 767px) and (prefers-reduced-motion: no-preference)",
+      },
+      (context) => {
+        const isMobile = !!context.conditions?.mobile;
+        const once = (trigger: string | Element, start = "top 85%") => ({
+          trigger,
+          start,
+          once: true,
+        });
 
-          if (conditions?.reduceMotion) return;
+        // HEADER
+        const header = gsap.timeline({ scrollTrigger: once(".proof-header") });
 
-          const isMobile = conditions?.mobile;
-
-          const cards = gsap.utils.toArray<HTMLElement>(".proof-card");
-
-          // ==========================================
-          // INITIAL STATES
-          // ==========================================
-
-          gsap.set(".proof-eyebrow", {
-            x: -25,
-            opacity: 0,
-          });
-
-          gsap.set(".proof-heading-line", {
-            yPercent: 110,
-            opacity: 0,
-          });
-
-          gsap.set(".proof-description", {
-            y: 30,
-            opacity: 0,
-          });
-
-          const directions = [
-            { x: -45, y: 85, rotate: -3 },
-            { x: 35, y: 55, rotate: 2 },
-            { x: 0, y: 110, rotate: -1 },
-            { x: 45, y: 75, rotate: 3 },
-            { x: -30, y: 100, rotate: -2 },
-            { x: 25, y: 65, rotate: 2 },
-          ];
-
-          cards.forEach((card, index) => {
-            const direction = directions[index % directions.length];
-
-            gsap.set(card, {
-              x: isMobile ? 0 : direction.x,
-              y: isMobile ? 65 + (index % 2) * 20 : direction.y,
-              rotate: isMobile ? 0 : direction.rotate,
-              scale: 0.95,
-              opacity: 0,
-              transformOrigin: "center center",
-              willChange: "transform, opacity",
-            });
-          });
-
-          gsap.set(".proof-decoration", {
-            scale: 0.5,
-            rotate: -45,
-            opacity: 0,
-          });
-
-          gsap.set(".proof-footer", {
-            y: 25,
-            opacity: 0,
-          });
-
-          // ==========================================
-          // HEADER ANIMATION
-          // ==========================================
-
-          const headerTimeline = gsap.timeline({
-            scrollTrigger: {
-              trigger: ".proof-header",
-              start: "top 85%",
-              toggleActions: "play none none reverse",
-            },
-          });
-
-          headerTimeline.to(".proof-eyebrow", {
-            x: 0,
-            opacity: 1,
-            duration: 0.75,
-            ease: "power3.out",
-          });
-
-          headerTimeline.to(
+        header
+          .from(".proof-eyebrow", { x: -25, opacity: 0, duration: 0.75, ease: "power3.out" })
+          .from(
             ".proof-heading-line",
-            {
-              yPercent: 0,
-              opacity: 1,
-              duration: 1.05,
-              stagger: 0.15,
-              ease: "power4.out",
-            },
+            { yPercent: 110, opacity: 0, duration: 1.05, stagger: 0.15, ease: "power4.out" },
             "-=0.35"
-          );
-
-          headerTimeline.to(
+          )
+          .from(
             ".proof-description",
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.85,
-              ease: "power3.out",
-            },
+            { y: 30, opacity: 0, duration: 0.85, ease: "power3.out" },
             "-=0.65"
           );
 
-          // ==========================================
-          // ORGANIC CARD REVEAL
-          // ==========================================
+        // CARDS
+        const cards = gsap.utils.toArray<HTMLElement>(".proof-card");
 
-          if (cards.length) {
-            gsap.to(cards, {
-              x: 0,
-              y: 0,
-              rotate: 0,
-              scale: 1,
-              opacity: 1,
-              duration: isMobile ? 0.9 : 1.15,
-              stagger: {
-                each: isMobile ? 0.13 : 0.17,
-                from: "center",
-              },
-              ease: "power4.out",
-              scrollTrigger: {
-                trigger: ".proof-grid",
-                start: "top 82%",
-                toggleActions: "play none none reverse",
-              },
-              onComplete: () => {
-                gsap.set(cards, {
-                  clearProps: "willChange",
-                });
-              },
+        if (cards.length) {
+          cards.forEach((card, index) => {
+            const d = DIRECTIONS[index % DIRECTIONS.length];
+
+            gsap.set(card, {
+              x: isMobile ? 0 : d.x,
+              y: isMobile ? 65 + (index % 2) * 20 : d.y,
+              rotate: isMobile ? 0 : d.rotate,
+              scale: 0.95,
+              opacity: 0,
             });
-          }
-
-          // ==========================================
-          // DECORATIVE CIRCLES
-          // ==========================================
-
-          gsap.to(".proof-decoration", {
-            scale: 1,
-            rotate: 0,
-            opacity: 0.3,
-            duration: 1.2,
-            stagger: 0.12,
-            ease: "elastic.out(1, 0.65)",
-            scrollTrigger: {
-              trigger: ".proof-grid",
-              start: "top 80%",
-              toggleActions: "play none none reverse",
-            },
           });
 
-          // ==========================================
-          // FOOTER REVEAL
-          // ==========================================
-
-          gsap.to(".proof-footer", {
+          gsap.to(cards, {
+            x: 0,
             y: 0,
+            rotate: 0,
+            scale: 1,
             opacity: 1,
-            duration: 0.8,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: ".proof-footer",
-              start: "top 95%",
-              toggleActions: "play none none reverse",
-            },
+            duration: isMobile ? 0.9 : 1.15,
+            stagger: { each: isMobile ? 0.13 : 0.17, from: "start" },
+            ease: "power4.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: once(".proof-grid", "top 82%"),
           });
-
-          // ==========================================
-          // DESKTOP CARD HOVER
-          // ==========================================
-
-          if (!isMobile) {
-            cards.forEach((card) => {
-              const decoration = card.querySelector(
-                ".proof-decoration"
-              );
-
-              const title = card.querySelector("h3");
-              const arrow = card.querySelector(".proof-arrow");
-
-              const hover = gsap.timeline({
-                paused: true,
-              });
-
-              hover
-                .to(
-                  card,
-                  {
-                    y: -7,
-                    duration: 0.35,
-                    ease: "power3.out",
-                  },
-                  0
-                )
-                .to(
-                  card,
-                  {
-                    boxShadow: "8px 8px 0px var(--ink)",
-                    borderColor: "var(--accent)",
-                    duration: 0.35,
-                    ease: "power2.out",
-                  },
-                  0
-                );
-
-              if (decoration) {
-                hover.to(
-                  decoration,
-                  {
-                    scale: 1.3,
-                    rotate: 30,
-                    opacity: 0.5,
-                    duration: 0.45,
-                    ease: "power3.out",
-                  },
-                  0
-                );
-              }
-
-              if (title) {
-                hover.to(
-                  title,
-                  {
-                    x: 5,
-                    duration: 0.3,
-                    ease: "power3.out",
-                  },
-                  0
-                );
-              }
-
-              if (arrow) {
-                hover.to(
-                  arrow,
-                  {
-                    x: 5,
-                    y: -3,
-                    duration: 0.3,
-                    ease: "power3.out",
-                  },
-                  0
-                );
-              }
-
-              const onEnter = () => hover.play();
-              const onLeave = () => hover.reverse();
-
-              card.addEventListener("mouseenter", onEnter);
-              card.addEventListener("mouseleave", onLeave);
-
-              // Register cleanup inside GSAP context.
-              const cleanup = () => {
-                card.removeEventListener("mouseenter", onEnter);
-                card.removeEventListener("mouseleave", onLeave);
-                hover.kill();
-              };
-
-              context.add(() => cleanup());
-            });
-          }
         }
-      );
-    }, section);
 
-    return () => {
-      ctx.revert();
-    };
-  }, []);
+        // FOOTER
+        gsap.from(".proof-footer", {
+          y: 25,
+          opacity: 0,
+          duration: 0.8,
+          ease: "power3.out",
+          scrollTrigger: once(".proof-footer", "top 95%"),
+        });
+      },
+      section
+    );
+
+    return () => mm.revert();
+  }, [items.length]);
 
   return (
     <section
       ref={sectionRef}
       id="experience"
       aria-labelledby="proof-heading"
-      className="relative overflow-hidden border-b border-[var(--border-ink)] bg-[var(--bg-paper)] py-20 sm:py-24 lg:py-28"
+      className="relative scroll-mt-16 overflow-hidden border-b border-white/10 bg-black py-20 sm:py-24 lg:py-28"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      {/* BACKGROUND */}
 
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)",
+          backgroundSize: "28px 28px",
+          maskImage: "linear-gradient(to top, black, transparent 85%)",
+          WebkitMaskImage: "linear-gradient(to top, black, transparent 85%)",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 top-24 h-[420px] w-[420px] rounded-full border border-dashed border-violet-500/30"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-32 bottom-10 h-96 w-96 rounded-full bg-violet-600/15 blur-[130px]"
+      />
+
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         {/* SECTION HEADER */}
 
-        <div className="proof-header flex flex-col justify-between gap-6 border-b border-[var(--border-ink)] pb-8 md:flex-row md:items-end">
-
+        <div className="proof-header flex flex-col justify-between gap-8 border-b border-white/15 pb-10 md:flex-row md:items-end">
           <div className="max-w-3xl">
+            <div className="proof-eyebrow mb-5 flex items-center gap-3">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-violet-500 shadow-[0_0_12px_rgba(139,92,246,0.9)]" />
 
-            <div className="proof-eyebrow mb-4 flex items-center gap-3">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent)]" />
-
-              <p className="font-[family-name:var(--font-mono)] text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--accent)] sm:text-xs">
-                CHAPTER 04 // EXPERIENCE & PROOF
+              <p className="font-[family-name:var(--font-mono)] text-[10px] font-medium uppercase tracking-[0.2em] text-violet-400 sm:text-xs">
+                CHAPTER 04 // EXPERIENCE &amp; PROOF
               </p>
             </div>
 
             <h2
               id="proof-heading"
-              className="proof-heading overflow-hidden font-[family-name:var(--font-anton)] text-5xl uppercase leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl"
+              className="overflow-hidden font-[family-name:var(--font-anton)] text-5xl uppercase leading-[0.95] tracking-tight text-white sm:text-7xl lg:text-8xl"
             >
-              <span className="proof-heading-line block">
-                BUILT.
-              </span>
-
-              <span className="proof-heading-line block text-[var(--accent)]">
+              <span className="proof-heading-line block">BUILT.</span>
+              <span className="proof-heading-line block bg-gradient-to-r from-violet-400 via-violet-500 to-violet-300 bg-clip-text text-transparent">
                 LEARNED.
               </span>
-
-              <span className="proof-heading-line block">
+              <span className="proof-heading-line block text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.85)]">
                 DELIVERED.
               </span>
             </h2>
-
           </div>
 
           <div className="proof-description max-w-sm md:pb-2">
-
-            <p className="text-sm leading-7 text-[var(--ink-muted)] sm:text-base">
-              Beyond writing code. A record of practical development,
-              teaching experience, creative work, and continuous
-              technical growth.
+            <p className="text-sm leading-7 text-white/60 sm:text-base">
+              Beyond writing code. A record of practical development, teaching
+              experience, creative work and continuous technical growth.
             </p>
 
-            <div className="mt-5 flex items-center gap-3 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">
-              <span className="h-px w-8 bg-[var(--accent)]" />
+            <div className="mt-5 flex items-center gap-3 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-white/50">
+              <span className="h-px w-8 bg-violet-500" />
               EXPERIENCE / TRACK RECORD
             </div>
-
           </div>
         </div>
 
@@ -362,77 +177,82 @@ export function ProofSection({ items }: ProofSectionProps) {
 
         {items.length > 0 ? (
           <div className="proof-grid mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((item, index) => {
+              const number = String(index + 1).padStart(2, "0");
 
-            {items.map((item, index) => (
-              <article
-                key={`${item.tag}-${item.title}`}
-                className="proof-card group relative flex min-h-[340px] flex-col justify-between overflow-hidden border border-[var(--border-ink)] bg-[var(--bg-paper)] p-6 transition-colors duration-300 sm:p-7"
-              >
+              return (
+                <article
+                  key={`${item.tag}-${item.title}`}
+                  onPointerMove={spotlight}
+                  className="proof-card group relative flex min-h-[360px] flex-col justify-between overflow-hidden border border-white/15 bg-white/[0.03] p-6 backdrop-blur-sm transition-[transform,box-shadow,border-color] duration-500 hover:-translate-y-2 hover:border-violet-500/70 hover:shadow-[0_30px_80px_-30px_rgba(139,92,246,0.55)] sm:p-7"
+                >
+                  {/* top glow line */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-400 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                  />
 
-                {/* TOP LINE */}
+                  {/* cursor spotlight */}
+                  <div
+                    aria-hidden="true"
+                    style={SPOTLIGHT_STYLE}
+                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                  />
 
-                <div className="relative z-10 flex items-center justify-between">
-
-                  <span className="font-[family-name:var(--font-mono)] text-xs tracking-widest text-[var(--accent)]">
-                    [{String(index + 1).padStart(2, "0")}]
+                  {/* ghost number */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-2 -top-4 font-[family-name:var(--font-anton)] text-[8rem] leading-none text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.07)] transition-all duration-500 group-hover:[-webkit-text-stroke:1px_rgba(139,92,246,0.45)]"
+                  >
+                    {number}
                   </span>
 
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">
-                    PROOF / {String(index + 1).padStart(2, "0")}
-                  </span>
+                  {/* TOP LINE */}
 
-                </div>
-
-                {/* CARD CONTENT */}
-
-                <div className="relative z-10 mt-12 flex-1">
-
-                  <span className="inline-flex border border-[var(--border-ink)] px-2.5 py-1 font-[family-name:var(--font-mono)] text-[9px] font-medium uppercase tracking-[0.15em] text-[var(--accent)]">
-                    {item.tag}
-                  </span>
-
-                  <h3 className="mt-5 max-w-xs font-[family-name:var(--font-anton)] text-2xl uppercase leading-tight tracking-tight transition-colors duration-300 group-hover:text-[var(--accent)] sm:text-3xl">
-                    {item.title}
-                  </h3>
-
-                  <p className="mt-4 text-sm leading-7 text-[var(--ink-muted)]">
-                    {item.detail}
-                  </p>
-
-                </div>
-
-                {/* OUTCOME */}
-
-                <div className="relative z-10 mt-8 border-t border-dashed border-[var(--border-ink)] pt-5">
-
-                  <div className="flex items-start gap-3">
-
-                    <span className="mt-0.5 font-[family-name:var(--font-mono)] text-sm text-[var(--accent)] transition-transform duration-300 group-hover:translate-x-1">
-                      ↳
+                  <div className="relative z-10 flex items-center justify-between">
+                    <span className="font-[family-name:var(--font-mono)] text-xs tracking-widest text-violet-400">
+                      [{number}]
                     </span>
 
-                    <p className="font-[family-name:var(--font-mono)] text-[11px] leading-6 text-[var(--ink)]">
-                      {item.outcome}
-                    </p>
-
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-white/40">
+                      PROOF / {number}
+                    </span>
                   </div>
 
-                </div>
+                  {/* CONTENT */}
 
-                {/* DECORATIVE CIRCLE */}
+                  <div className="relative z-10 mt-12 flex-1">
+                    <span className="inline-flex border border-violet-500/50 bg-violet-500/10 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[9px] font-medium uppercase tracking-[0.15em] text-violet-300">
+                      {item.tag}
+                    </span>
 
-                <div
-                  aria-hidden="true"
-                  className="proof-decoration pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full border border-[var(--accent)] opacity-0"
-                />
+                    <h3 className="mt-5 max-w-xs font-[family-name:var(--font-anton)] text-2xl uppercase leading-tight tracking-tight text-white transition-all duration-300 group-hover:translate-x-1 group-hover:text-violet-300 sm:text-3xl">
+                      {item.title}
+                    </h3>
 
-              </article>
-            ))}
+                    <p className="mt-4 text-sm leading-7 text-white/60">{item.detail}</p>
+                  </div>
 
+                  {/* OUTCOME */}
+
+                  <div className="relative z-10 mt-8 border-t border-dashed border-white/15 pt-5">
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 font-[family-name:var(--font-mono)] text-sm text-violet-400 transition-transform duration-300 group-hover:translate-x-1">
+                        ↳
+                      </span>
+
+                      <p className="font-[family-name:var(--font-mono)] text-[11px] leading-6 text-white/90">
+                        {item.outcome}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
-          <div className="mt-12 border border-dashed border-[var(--border-ink)] px-6 py-16 text-center">
-            <p className="font-[family-name:var(--font-mono)] text-xs uppercase tracking-widest text-[var(--ink-muted)]">
+          <div className="mt-12 border border-dashed border-white/20 px-6 py-16 text-center">
+            <p className="font-[family-name:var(--font-mono)] text-xs uppercase tracking-widest text-white/50">
               No experience records available yet.
             </p>
           </div>
@@ -440,35 +260,28 @@ export function ProofSection({ items }: ProofSectionProps) {
 
         {/* SECTION FOOTER */}
 
-        <div className="proof-footer mt-12 flex flex-col justify-between gap-6 border-t border-[var(--border-ink)] pt-6 sm:flex-row sm:items-center">
-
+        <div className="proof-footer mt-12 flex flex-col justify-between gap-6 border-t border-white/15 pt-6 sm:flex-row sm:items-center">
           <div>
-            <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">
+            <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-white/50">
               INDEPENDENT WORK / PRACTICAL EXPERIENCE
             </p>
 
-            <p className="mt-2 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-[var(--accent)]">
+            <p className="mt-2 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-widest text-violet-400">
               {String(items.length).padStart(2, "0")} RECORDS DOCUMENTED
             </p>
           </div>
 
-          {/* BLACK CTA BUTTON */}
-
           <a
             href="#contact"
-            className="group inline-flex w-fit items-center justify-center gap-8 border border-[var(--ink)] bg-[var(--ink)] px-6 py-4 font-[family-name:var(--font-mono)] text-[10px] font-semibold uppercase tracking-[0.16em] text-white transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-4"
+            className="group inline-flex w-fit items-center justify-center gap-8 border border-violet-500 bg-violet-600 px-6 py-4 font-[family-name:var(--font-mono)] text-[10px] font-semibold uppercase tracking-[0.16em] text-white transition-all duration-300 hover:-translate-y-1 hover:bg-violet-500 hover:shadow-[0_10px_40px_rgba(139,92,246,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-4 focus-visible:ring-offset-black"
           >
-            <span className="text-white">
-              LET'S WORK TOGETHER
-            </span>
+            <span>LET&apos;S WORK TOGETHER</span>
 
-            <span className="proof-arrow inline-block text-base text-white transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">
+            <span className="inline-block text-base transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1">
               ↗
             </span>
           </a>
-
         </div>
-
       </div>
     </section>
   );
