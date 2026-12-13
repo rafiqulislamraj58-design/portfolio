@@ -5,13 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 
 export function CustomCursor() {
-  const cursorRef = useRef(null);
-  const ringRef = useRef(null);
-  const dotRef = useRef(null);
-  const glowRef = useRef(null);
-  const labelRef = useRef(null);
-  const crosshairRef = useRef(null);
-  const orbitRef = useRef(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
+  const crosshairRef = useRef<HTMLDivElement>(null);
+  const orbitRef = useRef<HTMLDivElement>(null);
 
   const [visible, setVisible] = useState(false);
 
@@ -47,47 +47,15 @@ export function CustomCursor() {
     let isVisible = false;
 
     const ctx = gsap.context(() => {
-      gsap.set(cursor, {
-        x: -100,
-        y: -100,
-        force3D: true,
-      });
-
-      gsap.set(ring, {
-        scale: 1,
-        rotation: 0,
-        transformOrigin: "center",
-      });
-
-      gsap.set(dot, {
-        scale: 1,
-        opacity: 1,
-      });
-
-      gsap.set(glow, {
-        scale: 0.65,
-        opacity: 0.15,
-      });
-
-      gsap.set(label, {
-        scale: 0.5,
-        opacity: 0,
-        y: 7,
-      });
-
-      gsap.set(crosshair, {
-        scale: 1,
-        opacity: 1,
-      });
-
-      gsap.set(orbit, {
-        rotation: 0,
-        scale: 1,
-        opacity: 0.45,
-      });
+      gsap.set(cursor, { x: -100, y: -100, force3D: true });
+      gsap.set(ring, { scale: 1, rotation: 0, transformOrigin: "center" });
+      gsap.set(dot, { scale: 1, opacity: 1 });
+      gsap.set(glow, { scale: 0.65, opacity: 0.15 });
+      gsap.set(label, { scale: 0.5, opacity: 0, y: 7 });
+      gsap.set(crosshair, { scale: 1, opacity: 1 });
+      gsap.set(orbit, { rotation: 0, scale: 1, opacity: 0.45 });
     });
 
-    // Smooth pointer movement
     const moveX = gsap.quickTo(cursor, "x", {
       duration: 0.14,
       ease: "power3.out",
@@ -98,25 +66,13 @@ export function CustomCursor() {
       ease: "power3.out",
     });
 
-    // Show / hide
     const show = () => {
       if (isVisible) return;
-
       isVisible = true;
       setVisible(true);
     };
 
-    const hide = () => {
-      if (!isVisible) return;
-
-      isVisible = false;
-      setVisible(false);
-
-      changeMode("default");
-    };
-
-    // Cursor interaction modes
-    const changeMode = (nextMode) => {
+    const changeMode = (nextMode: string) => {
       if (currentMode === nextMode) return;
 
       currentMode = nextMode;
@@ -124,13 +80,10 @@ export function CustomCursor() {
       const isProject = nextMode === "project";
       const isHover = nextMode === "hover";
 
-      // Main ring
       gsap.to(ring, {
         scale: isProject ? 2.65 : isHover ? 1.55 : 1,
         rotation: isProject ? 45 : isHover ? -12 : 0,
-        borderColor: isProject || isHover
-          ? "var(--accent)"
-          : "var(--ink)",
+        borderColor: isProject || isHover ? "var(--accent)" : "var(--ink)",
         backgroundColor: isProject
           ? "rgba(139, 92, 246, 0.12)"
           : "transparent",
@@ -139,7 +92,6 @@ export function CustomCursor() {
         overwrite: "auto",
       });
 
-      // Inner dot
       gsap.to(dot, {
         scale: isProject ? 0 : isHover ? 1.7 : 1,
         opacity: isProject ? 0 : 1,
@@ -148,7 +100,6 @@ export function CustomCursor() {
         overwrite: "auto",
       });
 
-      // Ambient glow
       gsap.to(glow, {
         scale: isProject ? 2.5 : isHover ? 1.6 : 0.65,
         opacity: isProject ? 0.38 : isHover ? 0.26 : 0.14,
@@ -157,7 +108,6 @@ export function CustomCursor() {
         overwrite: "auto",
       });
 
-      // Project label
       gsap.to(label, {
         scale: isProject ? 1 : 0.5,
         opacity: isProject ? 1 : 0,
@@ -168,7 +118,6 @@ export function CustomCursor() {
         overwrite: "auto",
       });
 
-      // Crosshair
       gsap.to(crosshair, {
         scale: isProject ? 0.3 : isHover ? 0.65 : 1,
         opacity: isProject ? 0 : isHover ? 0.5 : 1,
@@ -177,7 +126,6 @@ export function CustomCursor() {
         overwrite: "auto",
       });
 
-      // Decorative orbit
       gsap.to(orbit, {
         rotation: isProject ? 135 : isHover ? 45 : 0,
         scale: isProject ? 1.45 : isHover ? 1.15 : 1,
@@ -188,8 +136,14 @@ export function CustomCursor() {
       });
     };
 
-    // Detect interactive elements
-    const detectMode = (target) => {
+    const hide = () => {
+      if (!isVisible) return;
+      isVisible = false;
+      setVisible(false);
+      changeMode("default");
+    };
+
+    const detectMode = (target: EventTarget | null) => {
       if (!(target instanceof Element)) return;
 
       const projectCard = target.closest(
@@ -209,8 +163,7 @@ export function CustomCursor() {
       }
     };
 
-    // Pointer movement
-    const onMove = (event) => {
+    const onMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
 
       moveX(event.clientX);
@@ -220,17 +173,15 @@ export function CustomCursor() {
       detectMode(event.target);
     };
 
-    // Window / document visibility
     const onWindowBlur = () => hide();
 
     const onWindowFocus = () => {
-      // Wait for the next real pointer movement.
       hide();
     };
 
     const onPointerLeave = () => hide();
 
-    const onPointerEnter = (event) => {
+    const onPointerEnter = (event: PointerEvent) => {
       if (event.pointerType !== "touch") show();
     };
 
@@ -238,7 +189,6 @@ export function CustomCursor() {
       if (document.hidden) hide();
     };
 
-    // Listen for events
     window.addEventListener("pointermove", onMove, {
       passive: true,
     });
@@ -249,31 +199,15 @@ export function CustomCursor() {
     window.addEventListener("blur", onWindowBlur);
     window.addEventListener("focus", onWindowFocus);
 
-    document.addEventListener(
-      "visibilitychange",
-      onVisibilityChange
-    );
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       window.removeEventListener("pointermove", onMove);
-
-      document.removeEventListener(
-        "pointerleave",
-        onPointerLeave
-      );
-
-      document.removeEventListener(
-        "pointerenter",
-        onPointerEnter
-      );
-
+      document.removeEventListener("pointerleave", onPointerLeave);
+      document.removeEventListener("pointerenter", onPointerEnter);
       window.removeEventListener("blur", onWindowBlur);
       window.removeEventListener("focus", onWindowFocus);
-
-      document.removeEventListener(
-        "visibilitychange",
-        onVisibilityChange
-      );
+      document.removeEventListener("visibilitychange", onVisibilityChange);
 
       gsap.killTweensOf([
         cursor,
@@ -300,104 +234,45 @@ export function CustomCursor() {
         ${visible ? "opacity-100" : "opacity-0"}
       `}
     >
-      {/* Ambient Glow */}
       <div
         ref={glowRef}
-        className="
-          absolute left-0 top-0
-          h-14 w-14
-          rounded-full
-          bg-[var(--accent)]
-          blur-2xl
-          will-change-transform
-        "
-        style={{
-          translate: "-50% -50%",
-        }}
+        className="absolute left-0 top-0 h-14 w-14 rounded-full bg-[var(--accent)] blur-2xl will-change-transform"
+        style={{ translate: "-50% -50%" }}
       />
 
-      {/* Decorative Orbit */}
       <div
         ref={orbitRef}
-        className="
-          absolute left-0 top-0
-          h-12 w-12
-          rounded-full
-          border border-dashed
-          border-[var(--accent)]/60
-          will-change-transform
-        "
-        style={{
-          translate: "-50% -50%",
-        }}
+        className="absolute left-0 top-0 h-12 w-12 rounded-full border border-dashed border-[var(--accent)]/60 will-change-transform"
+        style={{ translate: "-50% -50%" }}
       />
 
-      {/* Main Cursor Ring */}
       <div
         ref={ringRef}
-        className="
-          absolute left-0 top-0
-          flex h-8 w-8
-          items-center justify-center
-          rounded-full
-          border border-[var(--ink)]/70
-          bg-transparent
-          will-change-transform
-        "
-        style={{
-          translate: "-50% -50%",
-        }}
+        className="absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--ink)]/70 bg-transparent will-change-transform"
+        style={{ translate: "-50% -50%" }}
       >
-        {/* VIEW Label */}
         <div
           ref={labelRef}
-          className="
-            absolute whitespace-nowrap
-            font-[family-name:var(--font-mono)]
-            text-[7px] font-bold
-            uppercase tracking-[0.16em]
-            text-white
-            will-change-transform
-          "
+          className="absolute whitespace-nowrap font-[family-name:var(--font-mono)] text-[7px] font-bold uppercase tracking-[0.16em] text-white will-change-transform"
         >
           VIEW
         </div>
       </div>
 
-      {/* Inner Dot */}
       <div
         ref={dotRef}
-        className="
-          absolute left-0 top-0
-          h-1.5 w-1.5
-          rounded-full
-          bg-[var(--accent)]
-          shadow-[0_0_12px_var(--accent)]
-          will-change-transform
-        "
-        style={{
-          translate: "-50% -50%",
-        }}
+        className="absolute left-0 top-0 h-1.5 w-1.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)] will-change-transform"
+        style={{ translate: "-50% -50%" }}
       />
 
-      {/* Precision Crosshair */}
       <div
         ref={crosshairRef}
-        className="
-          absolute left-0 top-0
-          h-10 w-10
-          will-change-transform
-        "
-        style={{
-          translate: "-50% -50%",
-        }}
+        className="absolute left-0 top-0 h-10 w-10 will-change-transform"
+        style={{ translate: "-50% -50%" }}
       >
         <span className="absolute left-1/2 top-0 h-2 w-px -translate-x-1/2 bg-[var(--accent)]" />
-
         <span className="absolute bottom-0 left-1/2 h-2 w-px -translate-x-1/2 bg-[var(--accent)]" />
-
         <span className="absolute left-0 top-1/2 h-px w-2 -translate-y-1/2 bg-[var(--accent)]" />
-
         <span className="absolute right-0 top-1/2 h-px w-2 -translate-y-1/2 bg-[var(--accent)]" />
       </div>
     </div>
